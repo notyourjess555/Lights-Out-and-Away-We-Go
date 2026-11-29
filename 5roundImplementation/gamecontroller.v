@@ -218,9 +218,9 @@ p1_finished, random_num, state, lights, p1_false_start, p1_or_p2, p2_pulse, p2_f
                         round <= round + 2'd1;
                         p1_false_start <= 1'b0;
                         p2_false_start <= 1'b0;
-                        winner <= 1'b0
+                        winner <= 1'b0;
                         current_state_ms <= 16'b0;
-                        state <= LIGHTS:
+                        state <= LIGHTS;
                     end
 
                 end
