@@ -1,5 +1,4 @@
-// ============================================================================
-// vgadisplaycircle.v (three round version)
+// vgadisplaycircle.v (three final round version)
 //
 // ROLE: draw the 5 traffic lights on the monitor using an FSM + counters.
 //
@@ -21,10 +20,8 @@
 // DRAW_ROW   - draw one pixel of light LC per clock, XC + 1
 // NEXT_ROW   - XC back to 0, YC + 1 (same as state C in boxmaking.v)
 // NEXT_LIGHT - remember what light LC now shows, LC + 1
-// ERASE_BANNER - earse banner to display new states of current game 
-// ============================================================================
 
-module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
+module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
 
     //-------variables-------//
 
@@ -33,6 +30,9 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VG
     input resetn;
     input [4:0] lights;
     input [2:0] state;   
+    input [1:0] round;
+    input [5:0] p1_res, p2_res; results colour code
+
 
     //outputs (VGA pins)
     output [7:0] VGA_R;
@@ -46,13 +46,21 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VG
 
     //--------------STATES-----------//
     parameter CLEAR = 3'd0, WAIT = 3'd1, CHECK = 3'd2, DRAW_ROW = 3'd3,
-    NEXT_ROW = 3'd4, NEXT_LIGHT = 3'd5, ERASE_BANNER = 3'd6;
+    NEXT_ROW = 3'd4, NEXT_LIGHT = 3'd5
 
-    //--------BANNER-----------//
-    parameter BANNER_Y = 164; //most top of banner
-    parameter BANNER_H = 37; //rows
-    parameter BANNER = 9'b001_001_001; //banner colour
-    parameter GAME_IDLE = 3'd0; //for knowing it is idle
+    //----STATES FOR RESULT TOP BAR---//
+    ITEM_START = 4'd6, DRAW_ITEM = 4'd7, NEXT_IROW = 4'd8, NEXT_ITEM = 4'd9;
+
+    //---RESULTS BAR---//
+    parameter LAST_ITEM = 3'd6;
+    
+    //---RESULT COLOUR---//
+    parameter BAR = 9'b001_001_001; //top bar colour
+    parameter TEXT = 9'b110_110_110; //text colour
+    parameter C_GREY  = 9'b101_101_101; //lost
+    parameter C_GREEN = 9'b001_110_001; //won
+    parameter C_RED   = 9'b111_000_000; //false start
+
 
     //-------------screen-------------//
     parameter X_START = 97;   //x of the leftmost light (top-left corner)
@@ -134,6 +142,76 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VG
     Up_count UL (3'd0, CLOCK_50, resetn, Llc, Elc, LC);
         defparam UL.n = 3;
 
+    //----bar circle tracking----//
+    wire [2:0] IC;
+    Up_count UI (3'd0, CLOCK_50, resetn, Lic, Eic, IC);
+        defparam UI.n = 3;
+
+    //----screen right now(top bar)-----//
+    reg [1:0] s_round;
+    reg [5:0] s_p1, s_p2;
+
+    //---pixel location---//
+    reg [8:0] item_x; 
+    reg [7:0] item_y;
+    reg is_digit;  //1 = round digit (5x9), 0 = circle (7x7)
+    reg [1:0] res; //circle result code
+    always@(*)
+    begin
+        item_x = 9'd0; item_y = 8'd0; is_digit = 1'b0; res = 2'b00;
+        case(IC)
+            //where to place(x, y), new round or not, colour for results
+            3'd0: begin item_x = 9'd45;  item_y = 8'd10; is_digit = 1'b1; end   //ROUND x / 3
+            3'd1: begin item_x = 9'd259; item_y = 8'd7;  res = s_p1[1:0]; end   //P1 round 1
+            3'd2: begin item_x = 9'd281; item_y = 8'd7;  res = s_p1[3:2]; end   //P1 round 2
+            3'd3: begin item_x = 9'd302; item_y = 8'd7;  res = s_p1[5:4]; end   //P1 round 3
+            3'd4: begin item_x = 9'd259; item_y = 8'd16; res = s_p2[1:0]; end   //P2 round 1
+            3'd5: begin item_x = 9'd281; item_y = 8'd16; res = s_p2[3:2]; end   //P2 round 2
+            3'd6: begin item_x = 9'd302; item_y = 8'd16; res = s_p2[5:4]; end   //P2 round 3
+            default: ;
+        endcase
+    end
+
+    //---size of results 7 seg box--//
+    wire [3:0] item_w, item_h;
+    assign item_w = is_digit ? 4'd5 : 4'd7;
+    assign item_h = is_digit ? 4'd9 : 4'd7;
+
+    //---digitpixel----//
+    //draw the number lines or not
+    wire digit_on;
+    digitpixel DP(s_round, XC[2:0], YC[3:0], digit_on);
+
+    //----results circle---//
+
+    //same idea as traffic light
+    //circle of radius ~3, centre (3,3) of the 7x7 box
+
+    wire signed [4:0] cdx, cdy;
+    wire [5:0] cdist2;
+    assign cdx = $signed({2'b00, XC[2:0]}) - 5'sd3;
+    assign cdy = $signed({2'b00, YC[2:0]}) - 5'sd3;
+    assign cdist2 = cdx*cdx + cdy*cdy;
+    wire circle_on;
+    assign circle_on = (cdist2 <= 6'd10);
+
+    //choose colour
+    reg [8:0] item_colour;
+    always@(*)
+    begin
+        if(is_digit)
+            item_colour = digit_on ? TEXT : BAR;
+        else if(!circle_on)
+            item_colour = BAR;   
+        else if(res == 2'b01)
+            item_colour = C_GREEN;
+        else if(res == 2'b10)
+            item_colour = C_RED;
+        else
+            item_colour = C_GREY;
+    end
+        defparam UL.n = 3;
+
 
     //-------FSM-------//
     always@(*)
@@ -143,7 +221,7 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VG
             CLEAR: if(YC < 239 || XC < 319) Y_D = CLEAR;
                 else Y_D = WAIT;
 
-			WAIT: if(!banner_erased && state != GAME_IDLE) Y_D = ERASE_BANNER; //go erase banner to display
+			WAIT: if(bar_changed) Y_D = ITEM_START; //redraw round number
                 else if(lights != drawn_lights) Y_D = CHECK;
                 else Y_D = WAIT;
 
@@ -161,6 +239,18 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VG
 
             NEXT_LIGHT: if(LC != 3'd4) Y_D = CHECK;   //more lights to check
                 else Y_D = WAIT;
+
+            //for results bar (results bar version traffic light)
+            ITEM_START: Y_D = DRAW_ITEM; //start drawing results bar
+
+            DRAW_ITEM: if(XC != item_w-1) Y_D = DRAW_ITEM; //still inside row of the item
+                else Y_D = NEXT_IROW;
+
+            NEXT_IROW: if(YC != item_h-1) Y_D = DRAW_ITEM; //more rows in this item
+                else Y_D = NEXT_ITEM;
+
+            NEXT_ITEM: if(IC != LAST_ITEM) Y_D = DRAW_ITEM; //more items
+                else Y_D = WAIT;
             
             default: Y_D = CLEAR;
         endcase
@@ -171,8 +261,8 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VG
     begin
         //default: do nothing
         write = 1'b0; colour = BLACK;
-        Lxc = 1'b0; Lyc = 1'b0; Llc = 1'b0;
-        Exc = 1'b0; Eyc = 1'b0; Elc = 1'b0;
+        Lxc = 1'b0; Lyc = 1'b0; Llc = 1'b0; Lic = 1'b0; 
+        Exc = 1'b0; Eyc = 1'b0; Elc = 1'b0; Eic = 1'b0;
 
         case(y_Q)
 
@@ -224,22 +314,44 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VG
                 Eyc = 1'b1;
             end
 
-            //-----------ERASE_BANNER-----------//
-            ERASE_BANNER:
-            begin
-                write = 1'b1; //draw to erase
-                colour = BANNER;
-                Exc = 1'b1;
-                if(XC == 319)
-                begin
-                    Lxc = 1'b1;
-                    Eyc = 1'b1;
-                end
-            end
-
             //------------NEXT_LIGHT------------//
             NEXT_LIGHT:
                 Elc = 1'b1;
+
+
+            //items
+
+            //------------ITEM_START------------//
+            ITEM_START: //like WAIT for lights
+            begin
+                Lxc = 1'b1;
+                Lyc = 1'b1;
+                Lic = 1'b1;
+            end
+
+            //------------DRAW_ITEM------------//
+            DRAW_ITEM: //results version DRAW_ROW
+            begin
+                write = 1'b1;
+                Exc = 1'b1;
+                colour = item_colour;
+            end
+
+            //------------NEXT_IROW------------//
+            NEXT_IROW:
+            begin
+                Lxc = 1'b1;
+                Eyc = 1'b1;
+            end
+
+            //-----------NEXT_ITEM------------//
+            NEXT_ITEM:
+            begin
+                Lxc = 1'b1;
+                Lyc = 1'b1;
+                Eic = 1'b1;
+            end      
+
         endcase
     end
 
@@ -254,16 +366,25 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VG
             //pretend all lights are ON, so the first pass draws all 5 grey
             //lights = 0 after reset
             drawn_lights <= 5'b11111;
-			banner_erased <= 1'b0;
+            target_on <= 1'b0;
+
+            //new, reset 
+            s_round <= 2'd0;
+            s_p1 <= 6'b0;
+            s_p2 <= 6'b0;
             target_on <= 1'b0;
         end
         else
         begin
             y_Q <= Y_D;
 
-            //NEW: banner
-            if(y_Q == ERASE_BANNER && YC == BANNER_H-1 && XC == 319) //agree that banner is erased
-                banner_erased <= 1'b1;
+            //new, results 
+            if(y_Q == ITEM_START) //know what to update
+                begin
+                s_round <= round;
+                s_p1 <= p1_res;
+                s_p2 <= p2_res;
+            end
 
             //take a snapshot of the light,
             //so a change in the middle of drawing does not mix colours
@@ -280,8 +401,12 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VG
     //-----pixel position-----//
     wire [8:0] pixel_x;
     wire [7:0] pixel_y;
-    assign pixel_x = (y_Q == CLEAR|| y_Q == ERASE_BANNER) ? XC : (X_START + LC * SPACING + XC);
-    assign pixel_y = (y_Q == CLEAR) ? YC : (y_Q == ERASE_BANNER) ? (BANNER_Y + YC): (Y_START + YC);
+    assign pixel_x = (y_Q == CLEAR) ? XC :
+                     (y_Q == DRAW_ITEM) ? (item_x + XC) :                    //NEW: top bar items
+                     (X_START + LC * SPACING + XC);
+    assign pixel_y = (y_Q == CLEAR) ? YC :
+                     (y_Q == DRAW_ITEM) ? (item_y + YC) :                    //NEW: top bar items
+                     (Y_START + YC);
 
     //-----VGA adapter-----//
     vga_adapter VGA(
