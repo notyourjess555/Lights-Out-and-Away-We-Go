@@ -29,9 +29,9 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
 	input CLOCK_50;
     input resetn;
     input [4:0] lights;
-    input [2:0] state;   
+	input [3:0] state;   
     input [1:0] round;
-    input [5:0] p1_res, p2_res; results colour code
+	input [5:0] p1_res, p2_res; //results colour code
 
 
     //outputs (VGA pins)
@@ -45,11 +45,11 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
     output VGA_CLK;
 
     //--------------STATES-----------//
-    parameter CLEAR = 3'd0, WAIT = 3'd1, CHECK = 3'd2, DRAW_ROW = 3'd3,
-    NEXT_ROW = 3'd4, NEXT_LIGHT = 3'd5
+    parameter CLEAR = 4'd0, WAIT = 4'd1, CHECK = 4'd2, DRAW_ROW = 4'd3,
+    NEXT_ROW = 4'd4, NEXT_LIGHT = 4'd5;
 
     //----STATES FOR RESULT TOP BAR---//
-    ITEM_START = 4'd6, DRAW_ITEM = 4'd7, NEXT_IROW = 4'd8, NEXT_ITEM = 4'd9;
+    parameter ITEM_START = 4'd6, DRAW_ITEM = 4'd7, NEXT_IROW = 4'd8, NEXT_ITEM = 4'd9;
 
     //---RESULTS BAR---//
     parameter LAST_ITEM = 3'd6;
@@ -105,11 +105,12 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
     assign light_drawn = drawn_lights[3'd4 - LC];
 
     //----FSM signals----//
-    reg[2:0] y_Q, Y_D;  //current state, next state
+	reg[3:0] y_Q, Y_D;  //current state, next state
     reg write;
     reg [8:0] colour;
     reg Lxc, Lyc, Llc;  //load counter to 0
     reg Exc, Eyc, Elc;  //enable counter
+	reg Lic, Eic; 
 
     //-----round light-----//
     //colour depends on distance from the box centre
@@ -148,7 +149,8 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
         defparam UI.n = 3;
 
     //----screen right now(top bar)-----//
-    reg [1:0] s_round;
+    wire bar_changed;
+	reg [1:0] s_round;
     reg [5:0] s_p1, s_p2;
 
     //---pixel location---//
@@ -210,7 +212,6 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
         else
             item_colour = C_GREY;
     end
-        defparam UL.n = 3;
 
 
     //-------FSM-------//
@@ -224,9 +225,6 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
 			WAIT: if(bar_changed) Y_D = ITEM_START; //redraw round number
                 else if(lights != drawn_lights) Y_D = CHECK;
                 else Y_D = WAIT;
-
-            ERASE_BANNER: if(YC < BANNER_H-1 || XC < 319) Y_D = ERASE_BANNER;
-                    else Y_D = WAIT;
 
             CHECK: if(light_now != light_drawn) Y_D = DRAW_ROW;
                 else Y_D = NEXT_LIGHT;
