@@ -82,7 +82,8 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
     userinput U2(CLOCK_50, resetn, KEY, start_pulse, p1_pulse, p2_pulse);
 
     gamecontroller U3(CLOCK_50, resetn, one_millisecond, start_pulse, p1_pulse, p1_finished, num,
-                      state, lights, p1_false_start, multip, p2_pulse, p2_finished, p2_false_start, winner, lightTrigger);
+                      state, lights, p1_false_start, multip, p2_pulse, p2_finished, p2_false_start, winner, lightTrigger, round,
+						p1_reaction_ms, p2_reaction_ms);
 
 
 	 wire finished;
@@ -94,9 +95,9 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
     timer T2(CLOCK_50, resetn, one_millisecond, (state == IDLE) || (state == LIGHTS), (state == GO) && multip,
                    p2_pulse, p2_reaction_ms, p2_finished);
 
-    roundresults RR(CLOCK_50, resetn, state, round, multip, p1_false_start, p2_false_start, p1_finished, p2_finished, winner, winner, p1_res, p2_res);
+    roundresults RR(CLOCK_50, resetn, state, round, multip, p1_false_start, p2_false_start, p1_finished, p2_finished, winner, p1_res, p2_res);
 				 
-	vgadisplaycircle U5 (CLOCK_50, resetn, lights, state, roundm p1_res, p2_res, top bar, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
+	vgadisplaycircle U5 (CLOCK_50, resetn, lights, state, roundm p1_res, p2_res, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
 
     p1p2 U6(KEY[2], SW[0], multip, CLOCK_50);
 
@@ -105,7 +106,7 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
     assign p1_valid_ms = p1_finished ? p1_reaction_ms : 16'h0000;
     assign p2_valid_ms = p2_finished ? p2_reaction_ms : 16'h0000;
 
-    bestscore U7(p1_reaction_ms, best_reaction_ms, CLOCK_50, resetn, state);
+	bestscore U7(p1_valid_ms, best_reaction_ms, CLOCK_50, resetn, state);
 
     audio U8(CLOCK_50, KEY[3:0], AUD_ADCDAT, AUD_BCLK, AUD_ADCLRCK, AUD_DACLRCK, FPGA_I2C_SDAT, AUD_XCK, AUD_DACDAT, FPGA_I2C_SCLK, SW[3:0], lightTrigger);
 
