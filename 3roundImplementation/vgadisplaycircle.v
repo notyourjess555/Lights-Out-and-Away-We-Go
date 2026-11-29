@@ -29,7 +29,7 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
 	input CLOCK_50;
     input resetn;
     input [4:0] lights;
-	input [3:0] state;   
+	input [2:0] state;   
     input [1:0] round;
 	input [5:0] p1_res, p2_res; //results colour code
 
@@ -92,8 +92,6 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
     //-------------screen right now----------------//
     reg [4:0] drawn_lights;
     reg target_on; //1 red, 0 
-    //new for banner
-    reg banner_erased; //1=press start(default)
 
     //light LC in the game right now
     wire light_now;
@@ -150,6 +148,7 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
 
     //----screen right now(top bar)-----//
     wire bar_changed;
+	assign bar_changed = (round != s_round) || (p1_res != s_p1) || (p2_res != s_p2);
 	reg [1:0] s_round;
     reg [5:0] s_p1, s_p2;
 
