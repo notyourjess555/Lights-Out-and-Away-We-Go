@@ -53,11 +53,11 @@ module timer (CLOCK_50, resetn, one_millisecond, clear, run, stop_pulse, reactio
                          else
                          begin
                               reaction_time[11:8] <= 4'd0;
-                              reaction_time[15:12] <= thousand + 4'd1;
+                             reaction_time[15:12] <= thousands + 4'd1;
                          end
                     end
                 end
-                            
+            end            
           end
     end
 
