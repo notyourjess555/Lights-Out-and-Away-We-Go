@@ -87,7 +87,7 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
     //to calcuate laps
     laptimes L1(CLOCK_50, resetn, state, round, p1_reaction_ms, p1_lap1, p1_lap2, p1_lap3);
 				 
-	vgadisplaycircle U5 (CLOCK_50, resetn, lights, states, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
+	vgadisplaycircle U5 (CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
 
     p1p2 U6(KEY[2], SW[0], multip, CLOCK_50);
 
