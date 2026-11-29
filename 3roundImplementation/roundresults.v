@@ -35,14 +35,14 @@ module roundresults(CLOCK_50, resetn, state, round, multip, p1_false_start, p2_f
         if(p1_false_start)
         begin
             p1_now <= 2'b10;
-            if(multi)
-                p2_now = 2'b01;
+            if(multip)
+                p2_now <= 2'b01;
         end
 
         else if(p2_false_start)
         begin
             p2_now <= 2'b10;
-            p1_now = 2'b01; //p1 wins
+            p1_now <= 2'b01; //p1 wins
         end
 
         else if(!multip)
@@ -66,9 +66,9 @@ module roundresults(CLOCK_50, resetn, state, round, multip, p1_false_start, p2_f
         if(!resetn || state == IDLE)
         begin
             p1_res <= 6'b0;
-            p1_res <= 6'b0;
+            p2_res <= 6'b0;
         end
-        else if(status == RESULT)
+        else if(state == RESULT)
         begin   
             case(round)
                 2'd1: 
@@ -81,7 +81,7 @@ module roundresults(CLOCK_50, resetn, state, round, multip, p1_false_start, p2_f
                     p1_res[3:2] <= p1_now;
                     p2_res[3:2] <= p2_now;
                 end
-                2'd1: 
+                2'd3: 
                 begin
                     p1_res[5:4] <= p1_now;
                     p2_res[5:4] <= p2_now;
