@@ -1,4 +1,3 @@
-// ============================================================================
 // gamecontroller.v  (three round)
 // ROLE: 1. decides the game STATE 
 //       2. control the 5 traffic LIGHTS
@@ -21,8 +20,6 @@
 //              2. RESULTS -> LIGHTS for round 2, 3 transitions
 // FALSE START: player presses during LIGHTS or HOLD -> RESULT with p1_false_start = 1
 // TIMEOUT:     nobody presses within TIMEOUT_MS after GO -> RESULT
-//
-// ============================================================================
 
 module gamecontroller(CLOCK_50, resetn, one_millisecond, start_pulse, p1_pulse, 
 p1_finished, random_num, state, lights, p1_false_start, p1_or_p2, p2_pulse, p2_finished, p2_false_start, winner, lightTrigger, round);
@@ -43,6 +40,9 @@ p1_finished, random_num, state, lights, p1_false_start, p1_or_p2, p2_pulse, p2_f
     //player2
     input p2_pulse;
     input p2_finished;
+
+    //(new)times for two player
+    input[15:0] p1_time, p2_time;
 
     //single/multi
     input p1_or_p2;
@@ -185,19 +185,26 @@ p1_finished, random_num, state, lights, p1_false_start, p1_or_p2, p2_pulse, p2_f
 
             GO:
             begin
-                if (p1_finished)
+                //(new)check one/two player
+
+                //p1orp2 = 0 -> one player
+                if(!p1_or_p2 && p1_finished)
                 begin
-                    if (p1_or_p2)
-                        winner <= 1'b0;
+                    winner <= 1'b0;
                     state <= RESULT;
-                end
-                else if (p2_finished)
+
+                //two player mode
+                elseif (p1_or_p2 && p1_finished && p2_finished)
                 begin
-                    winner <= 1'b1;
-                    state <= RESULT;
+                    winner <= (p2_time < p1_time) //store 1 if player2 wins
+                    state <= RESULTS;
                 end
+
                 else if (one_millisecond && current_state_ms == TIMEOUT-1)
+                begin
+                    winner <= (p2_finished && !p1_finished); //timeout, p2 win logic
                     state <= RESULT;
+                end
             end
 
             //-----game done-----//
