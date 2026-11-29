@@ -10,7 +10,7 @@
 //      e   c                         e...c     rows 5-7
 //        d                           .ddd.     row 8
 
-module digitpixel(value, dx, dy, on):
+module digitpixel(value, dx, dy, on);
 
     input [1:0] value;  //round number: 1, 2, 3
     input [2:0] dx; //column
