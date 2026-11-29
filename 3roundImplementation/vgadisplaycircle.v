@@ -147,10 +147,10 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, state, round, p1_res, p2_res, 
         defparam UI.n = 3;
 
     //----screen right now(top bar)-----//
-    wire bar_changed;
-	assign bar_changed = (round != s_round) || (p1_res != s_p1) || (p2_res != s_p2);
 	reg [1:0] s_round;
     reg [5:0] s_p1, s_p2;
+	wire bar_changed;
+	assign bar_changed = (round != s_round) || (p1_res != s_p1) || (p2_res != s_p2);
 
     //---pixel location---//
     reg [8:0] item_x; 
