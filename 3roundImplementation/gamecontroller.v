@@ -22,7 +22,7 @@
 // TIMEOUT:     nobody presses within TIMEOUT_MS after GO -> RESULT
 
 module gamecontroller(CLOCK_50, resetn, one_millisecond, start_pulse, p1_pulse, 
-p1_finished, random_num, state, lights, p1_false_start, p1_or_p2, p2_pulse, p2_finished, p2_false_start, winner, lightTrigger, round);
+p1_finished, random_num, state, lights, p1_false_start, p1_or_p2, p2_pulse, p2_finished, p2_false_start, winner, lightTrigger, round, p1_time, p2_time);
 
     //--------variables---------//
 
@@ -192,12 +192,12 @@ p1_finished, random_num, state, lights, p1_false_start, p1_or_p2, p2_pulse, p2_f
                 begin
                     winner <= 1'b0;
                     state <= RESULT;
-
+				end
                 //two player mode
-                elseif (p1_or_p2 && p1_finished && p2_finished)
+                else if (p1_or_p2 && p1_finished && p2_finished)
                 begin
-                    winner <= (p2_time < p1_time) //store 1 if player2 wins
-                    state <= RESULTS;
+					winner <= (p2_time < p1_time); //store 1 if player2 wins
+                    state <= RESULT;
                 end
 
                 else if (one_millisecond && current_state_ms == TIMEOUT-1)
