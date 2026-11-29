@@ -97,7 +97,7 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
 
     roundresults RR(CLOCK_50, resetn, state, round, multip, p1_false_start, p2_false_start, p1_finished, p2_finished, winner, p1_res, p2_res);
 				 
-	vgadisplaycircle U5 (CLOCK_50, resetn, lights, state, roundm p1_res, p2_res, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
+	vgadisplaycircle U5 (CLOCK_50, resetn, lights, state, round, p1_res, p2_res, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
 
     p1p2 U6(KEY[2], SW[0], multip, CLOCK_50);
 
