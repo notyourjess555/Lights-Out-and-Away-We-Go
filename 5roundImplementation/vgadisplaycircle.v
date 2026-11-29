@@ -24,7 +24,7 @@
 // ERASE_BANNER - earse banner to display new states of current game 
 // ============================================================================
 
-module vgadisplaycircle(CLOCK_50, resetn, lights, states, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
+module vgadisplaycircle(CLOCK_50, resetn, lights, state, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
 
     //-------variables-------//
 
@@ -46,11 +46,11 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, states, VGA_R, VGA_G, VGA_B, V
 
     //--------------STATES-----------//
     parameter CLEAR = 3'd0, WAIT = 3'd1, CHECK = 3'd2, DRAW_ROW = 3'd3,
-    NEXT_ROW = 3'd4, NEXT_LIGHT = 3'd5;, ERASE_BANNER = 3'd6;
+    NEXT_ROW = 3'd4, NEXT_LIGHT = 3'd5, ERASE_BANNER = 3'd6;
 
     //--------BANNER-----------//
     parameter BANNER_Y = 164; //most top of banner
-    parameter BANNER_H = 37  //rows
+    parameter BANNER_H = 37; //rows
     parameter BANNER = 9'b001_001_001; //banner colour
     parameter GAME_IDLE = 3'd0; //for knowing it is idle
 
@@ -85,7 +85,7 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, states, VGA_R, VGA_G, VGA_B, V
     reg [4:0] drawn_lights;
     reg target_on; //1 red, 0 
     //new for banner
-    reg banner_erased; 1=press start(default)
+    reg banner_erased; //1=press start(default)
 
     //light LC in the game right now
     wire light_now;
@@ -143,11 +143,11 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, states, VGA_R, VGA_G, VGA_B, V
             CLEAR: if(YC < 239 || XC < 319) Y_D = CLEAR;
                 else Y_D = WAIT;
 
-            WAIT: if(banner_erased && state != GAME_IDLE) Y_D = ERASE_BANNER //go erase banner to display
+			WAIT: if(!banner_erased && state != GAME_IDLE) Y_D = ERASE_BANNER; //go erase banner to display
                 else if(lights != drawn_lights) Y_D = CHECK;
                 else Y_D = WAIT;
 
-            ERASE_BANNER: if(YC < BANNER_H-1 || X_C < 319) Y_D = ERASE_BANNER;
+            ERASE_BANNER: if(YC < BANNER_H-1 || XC < 319) Y_D = ERASE_BANNER;
                     else Y_D = WAIT;
 
             CHECK: if(light_now != light_drawn) Y_D = DRAW_ROW;
@@ -230,9 +230,9 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, states, VGA_R, VGA_G, VGA_B, V
                 write = 1'b1; //draw to erase
                 colour = BANNER;
                 Exc = 1'b1;
-                if(X_C == 319)
+                if(XC == 319)
                 begin
-                    Lyc = 1'b1;
+                    Lxc = 1'b1;
                     Eyc = 1'b1;
                 end
             end
@@ -254,6 +254,7 @@ module vgadisplaycircle(CLOCK_50, resetn, lights, states, VGA_R, VGA_G, VGA_B, V
             //pretend all lights are ON, so the first pass draws all 5 grey
             //lights = 0 after reset
             drawn_lights <= 5'b11111;
+			banner_erased <= 1'b0;
             target_on <= 1'b0;
         end
         else
