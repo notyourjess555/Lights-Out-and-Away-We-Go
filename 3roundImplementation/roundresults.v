@@ -34,15 +34,15 @@ module roundresults(CLOCK_50, resetn, state, round, multip, p1_false_start, p2_f
 
         if(p1_false_start)
         begin
-            p1_now <= 2'b10;
+            p1_now = 2'b10;
             if(multip)
-                p2_now <= 2'b01;
+                p2_now = 2'b01;
         end
 
         else if(p2_false_start)
         begin
-            p2_now <= 2'b10;
-            p1_now <= 2'b01; //p1 wins
+            p2_now = 2'b10;
+            p1_now = 2'b01; //p1 wins
         end
 
         else if(!multip)
