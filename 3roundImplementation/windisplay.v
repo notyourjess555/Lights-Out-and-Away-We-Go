@@ -28,19 +28,20 @@ module windisplay(CLOCK_50, resetn, state, winner, SW3, p1_time, p2_time, p1_bes
       if(!resetn || state != RESULT) //keep track for sw input
         begin
             manual <= 1'b0;
-            sw_at_result <= SW_player; //keep updating until RESULT starts
+            sw_at_result <= SW3; //keep updating until RESULT starts
         end
         else if(SW3 != sw_at_result) //meaning that 
             manual <= 1'b1;                          //SW[3] moved -> manual
     end
 
     wire show_player; //for manual controller
-    assign show_player = manual ? SW_player : winner; //1 then maunal, or else not in result deisplay winner first
+    assign show_player = manual ? SW3 : winner; //1 then maunal, or else not in result deisplay winner first
+	 
     //show time 
     assign hex_time = show_player ? p2_time : p1_time;
     assign hex_best = show_player ? p2_best : p1_best;
 
     assign HEX = (state != RESULT && state != 3'd5) ? 7'b1111111 :
-                 (show_p2 ? 7'b0100100 : 7'b1111001);  
+                 (show_player ? 7'b0100100 : 7'b1111001);  
 
 endmodule
