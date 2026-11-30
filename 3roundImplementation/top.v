@@ -65,7 +65,6 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
     wire p2_false_start;
     wire p2_finished;
     wire winner;
-    wire [15:0] p1_best_reaction_ms;
     wire lightTrigger;
     //(new)
     wire [3:0] num;
@@ -125,25 +124,25 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
     //SW[3] picks which player's numbers go to the HEX
 
     //best scores
+	 wire [15:0] p1_best_reaction_ms;
     wire [15:0] p2_best_reaction_ms;
 	 
 	 bestscore U7(p1_valid_ms, p1_best_reaction_ms, CLOCK_50, resetn, state);
     bestscore U10(p2_valid_ms, p2_best_reaction_ms, CLOCK_50, resetn, state);
 
-    wire [15:0] p2_reaction_ms_show, p2_best_show;
-    assign p2_reaction_ms_show = p2_reaction_ms;
-    assign p2_best_show = p2_best_reaction_ms;
-
     wire [15:0] show_time, show_best;
-    assign show_time = SW[3] ? p2_reaction_ms_show : p1_reaction_ms;
-    assign show_best = SW[3] ? p2_best_show : p1_best_reaction_ms;
+    assign show_time = SW[3] ? p2_reaction_ms: p1_reaction_ms;
+    assign show_best = SW[3] ? p2_best_reaction_ms : p1_best_reaction_ms;
 
     //reaction time on the HEX displays (NEW: SW[2] picks this round / best)
     hexdisplay H0(show_time[3:0],   show_best[3:0],   HEX0, SW[2], state);   //ones
     hexdisplay H1(show_time[7:4],   show_best[7:4],   HEX1, SW[2], state);   //tens
     hexdisplay H2(show_time[11:8],  show_best[11:8],  HEX2, SW[2], state);   //hundreds
     hexdisplay H3(show_time[15:12], show_best[15:12], HEX3, SW[2], state);   //thousands
-    windisplay H5(multip, winner , HEX5, state); //winner display
+	 
+  
+	 windisplay H5(CLOCK_50, resetn, state, winner, SW[3], SW[2], show_player, show_best, HEX5); //winner display
+	 
 	 
     assign LEDR[4:0] = lights;
     assign LEDR[7:5] = state;
