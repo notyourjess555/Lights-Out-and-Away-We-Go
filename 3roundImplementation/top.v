@@ -65,17 +65,18 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
     wire p2_false_start;
     wire p2_finished;
     wire winner;
-    wire [15:0] best_reaction_ms;
+    wire [15:0] p1_best_reaction_ms;
     wire lightTrigger;
     //(new)
     wire [3:0] num;
     wire [1:0] round;
     wire [5:0] p1_res, p2_res; //colour results per round
 
-
+	
+	//reset button
     assign resetn = KEY[0];
-
-    assign random_value = 4'd4;
+	 
+	 //game dafaults 
 
     gameclock U1(CLOCK_50, resetn, one_millisecond);
 
@@ -94,33 +95,39 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
                    p1_pulse, p1_reaction_ms, p1_finished);
     timer T2(CLOCK_50, resetn, one_millisecond, (state == IDLE) || (state == LIGHTS), (state == GO) && multip,
                    p2_pulse, p2_reaction_ms, p2_finished);
+						 
 
-    roundresults RR(CLOCK_50, resetn, state, round, multip, p1_false_start, p2_false_start, p1_finished, p2_finished, winner, p1_res, p2_res);
-				 
+	//vga			 
 	vgadisplaycircle U5 (CLOCK_50, resetn, lights, state, round, p1_res, p2_res, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
-
+	roundresults RR(CLOCK_50, resetn, state, round, multip, p1_false_start, p2_false_start, p1_finished, p2_finished, winner, p1_res, p2_res);
+	
+	//muti mode choice
     p1p2 U6(KEY[2], SW[0], multip, CLOCK_50);
-
-    //default: timeout would save 5000 ms as best
-    wire [15:0] p1_valid_ms, p2_valid_ms;
-    assign p1_valid_ms = p1_finished ? p1_reaction_ms : 16'h0000;
-    assign p2_valid_ms = p2_finished ? p2_reaction_ms : 16'h0000;
-
-	bestscore U7(p1_valid_ms, best_reaction_ms, CLOCK_50, resetn, state);
-
+	
+	//audio output
     audio U8(CLOCK_50, KEY[3:0], AUD_ADCDAT, AUD_BCLK, AUD_ADCLRCK, AUD_DACLRCK, FPGA_I2C_SDAT, AUD_XCK, AUD_DACDAT, FPGA_I2C_SCLK, SW[3:0], lightTrigger);
 
-    ranNum U9(CLOCK_50, KEY[2], num);
+    //random value
+    assign random_value = 4'd4;
+	 ranNum U9(CLOCK_50, KEY[2], num);
     
 	wire [3:0] bestDig1;
 	wire [3:0] bestDig2;
 	wire [3:0] bestDig3;
 	wire [3:0] bestDig4;
+	
+	 //default: timeout would save 5000 ms as best
+    wire [15:0] p1_valid_ms, p2_valid_ms;
+    assign p1_valid_ms = p1_finished ? p1_reaction_ms : 16'h0000;
+    assign p2_valid_ms = p2_finished ? p2_reaction_ms : 16'h0000;
+
 
     //SW[3] picks which player's numbers go to the HEX
 
-    //player 2's best score
+    //best scores
     wire [15:0] p2_best_reaction_ms;
+	 
+	 bestscore U7(p1_valid_ms, p1_best_reaction_ms, CLOCK_50, resetn, state);
     bestscore U10(p2_valid_ms, p2_best_reaction_ms, CLOCK_50, resetn, state);
 
     wire [15:0] p2_reaction_ms_show, p2_best_show;
@@ -129,14 +136,14 @@ module top(SW, CLOCK_50, KEY, LEDR, HEX0, HEX1, HEX2, HEX3, HEX5, VGA_R, VGA_G, 
 
     wire [15:0] show_time, show_best;
     assign show_time = SW[3] ? p2_reaction_ms_show : p1_reaction_ms;
-    assign show_best = SW[3] ? p2_best_show : best_reaction_ms;
+    assign show_best = SW[3] ? p2_best_show : p1_best_reaction_ms;
 
     //reaction time on the HEX displays (NEW: SW[2] picks this round / best)
     hexdisplay H0(show_time[3:0],   show_best[3:0],   HEX0, SW[2], state);   //ones
     hexdisplay H1(show_time[7:4],   show_best[7:4],   HEX1, SW[2], state);   //tens
     hexdisplay H2(show_time[11:8],  show_best[11:8],  HEX2, SW[2], state);   //hundreds
     hexdisplay H3(show_time[15:12], show_best[15:12], HEX3, SW[2], state);   //thousands
-    windisplay H5(multip, winner, HEX5, state); //winner display
+    windisplay H5(multip, winner , HEX5, state); //winner display
 	 
     assign LEDR[4:0] = lights;
     assign LEDR[7:5] = state;
