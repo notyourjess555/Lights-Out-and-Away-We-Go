@@ -1,0 +1,31 @@
+module average(CLOCK_50, x1, x2, x3, avgresult);
+    input [15:0] x1, x2, x3;
+    input CLOCK_50;
+    reg [18:0] sum;
+    output reg [18:0] avgresult;
+
+    wire z1 = (x1 == 16'd0);
+    wire z2 = (x2 == 16'd0);
+    wire z3 = (x3 == 16'd0);
+
+    always@(*)
+    begin
+        sum <= x1 + x2 + x3;
+        if (x1 == 16'b0 && x2 == 16'b0 && x3 == 16'b0)
+        begin
+            avgresult <= 0;
+        end
+        else if ((z1 + z2 + z3) == 2'b2)
+        begin
+            avgresult <= sum;
+        end
+        else if ((z1 + z2 + z3) == 2'b1)
+        begin
+            avgresult <= sum / 2;
+        end
+        else
+        begin
+            avgresult <= sum / 3;
+        end
+    end
+endmodule
